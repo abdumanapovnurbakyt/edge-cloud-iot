@@ -1,1 +1,91 @@
 # edge-cloud-iot
+
+[![build](https://github.com/abdumanapovnurbakyt/edge-cloud-iot/actions/workflows/build.yml/badge.svg)](https://github.com/abdumanapovnurbakyt/edge-cloud-iot/actions/workflows/build.yml)
+
+Прототип гибридной Edge-Cloud архитектуры для интеллектуальной обработки данных IoT
+с адаптивным распределением вычислений. Магистерская диссертация, ЕНУ им. Л.Н. Гумилёва,
+ОП 7M06121 «Инженерия IoT-систем».
+
+## Идея
+
+Система раннего обнаружения лесных и степных пожаров по кадрам с камер в удалённых районах
+со слабой связью. Всё оборудование эмулируется программно в Docker.
+
+```
+camera-sim ──MQTT──▶ edge-node ──HTTP через Toxiproxy──▶ cloud-node
+кадры JPEG           лёгкая модель + политика           крупная модель
+                         │
+                         ▼
+              журнал кадров JSONL, метрики Prometheus
+```
+
+Граничный узел запускает лёгкую модель (MobileNetV3-Small, ONNX INT8) и по каждому кадру
+решает: принять свой ответ (`ACCEPT_EDGE`) или отправить кадр в облако на «второе мнение»
+(`ESCALATE_CLOUD`, модель ConvNeXt-Tiny). Решение принимает адаптивная политика —
+контекстный бандит LinUCB, который учится онлайн по уверенности модели, загрузке edge,
+состоянию канала и израсходованному бюджету облака.
+
+## Статус
+
+Выполнен этап 0 (каркас репозитория). План работ — [PLAN.md](PLAN.md),
+ход работ — [docs/progress.md](docs/progress.md).
+
+## Структура
+
+| Каталог | Назначение |
+| --- | --- |
+| `common/` | DTO, сообщения, общие конфиги (чистая Java) |
+| `policy/` | Политики распределения: интерфейс, базовые, LinUCB (чистая Java) |
+| `simulator/` | Офлайн-симулятор: прогон политик по готовым предсказаниям и трассам сети |
+| `camera-sim/` | Эмулятор камер (Spring Boot) |
+| `edge-node/` | Граничный узел (Spring Boot + ONNX Runtime + политика) |
+| `cloud-node/` | Облачный узел (Spring Boot + ONNX Runtime) |
+| `ml/` | Python: подготовка D-Fire, обучение, экспорт в ONNX *(этап 2)* |
+| `deploy/` | Docker Compose, конфиги Mosquitto, Toxiproxy, Prometheus, Grafana *(этапы 1, 5)* |
+| `experiments/` | Сценарии, скрипты запуска, анализ результатов *(этапы 5, 6)* |
+| `docs/` | Архитектура, решения, журнал работ и экспериментов |
+
+## Требования
+
+- JDK 21 (переменная `JAVA_HOME` должна указывать на него);
+- Docker Desktop с WSL 2 — понадобится с этапа 1;
+- Python 3.11 — для `ml/` (этап 2).
+
+Отдельно ставить Maven не нужно: используется Maven Wrapper. При первом запуске он скачает
+Maven 3.9.16 в `%USERPROFILE%\.m2\wrapper` и проверит его контрольную сумму SHA-256.
+
+## Команды (PowerShell)
+
+Сборка и все тесты:
+
+```powershell
+.\mvnw.cmd -q verify
+```
+
+Один модуль вместе с модулями, от которых он зависит:
+
+```powershell
+.\mvnw.cmd -q -pl edge-node -am verify
+```
+
+Логи тестов не выводятся в консоль, они сохраняются в
+`<модуль>\target\surefire-reports\*-output.txt`.
+
+Запуск стенда (с этапа 1):
+
+```powershell
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+## Данные и модели
+
+Датасет [D-Fire](https://github.com/gaiasd/DFireDataset) и веса моделей в репозиторий
+не коммитятся (`data/`, `models/*.onnx`). Они хранятся локально, путь задаётся
+через конфиг или переменные окружения.
+
+## Документация
+
+- [docs/architecture.md](docs/architecture.md) — компоненты и потоки данных;
+- [docs/decisions.md](docs/decisions.md) — журнал архитектурных решений;
+- [docs/progress.md](docs/progress.md) — ход работ по этапам;
+- [docs/experiment-log.md](docs/experiment-log.md) — журнал экспериментов.
