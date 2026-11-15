@@ -1,0 +1,26 @@
+# Build output
+target/
+
+# Datasets and model weights are kept locally, never committed
+data/
+models/*.onnx
+
+# Experiment results (configs, seeds and commit hash are stored next to them locally)
+experiments/results/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
