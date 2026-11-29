@@ -1,3 +1,18 @@
 spring:
   application:
     name: cloud-node
+
+server:
+  port: 8081
+
+cloud:
+  model:
+    name: stub-cloud
+    simulated-latency: 100ms
+    salt: cloud
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
