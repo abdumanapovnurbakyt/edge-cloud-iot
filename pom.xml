@@ -31,6 +31,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <spring-boot.version>3.5.16</spring-boot.version>
+        <paho.version>1.2.5</paho.version>
 
         <!-- Plugin versions: the same as managed by Spring Boot 3.5.16 -->
         <maven-clean-plugin.version>3.4.1</maven-clean-plugin.version>
@@ -57,6 +58,13 @@
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- MQTT client (MQTT 3.1.1), not managed by the Spring Boot BOM -->
+            <dependency>
+                <groupId>org.eclipse.paho</groupId>
+                <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+                <version>${paho.version}</version>
             </dependency>
 
             <!-- Project modules -->

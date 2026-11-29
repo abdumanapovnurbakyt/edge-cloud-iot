@@ -1,3 +1,38 @@
 spring:
   application:
     name: edge-node
+
+server:
+  port: 8080
+
+edge:
+  queue-capacity: 100
+  inference-threads: 1
+  cloud-max-concurrency: 4
+  policy:
+    threshold: 0.8
+  model:
+    simulated-latency: 30ms
+    salt: edge
+  cloud:
+    base-url: http://localhost:8081
+    connect-timeout: 1s
+    read-timeout: 2s
+  journal:
+    path: results/frames.jsonl
+  mqtt:
+    enabled: true
+    broker-url: tcp://localhost:1883
+    client-id: edge-node
+    topic-filter: cameras/+/frames
+    qos: 1
+    reconnect-delay: 2s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
