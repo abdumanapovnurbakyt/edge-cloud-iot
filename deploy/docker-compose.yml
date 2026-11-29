@@ -1,0 +1,95 @@
+# Emulation stand: cameras -> MQTT -> edge node -> cloud node.
+#
+#   docker compose -f deploy/docker-compose.yml up --build
+#
+# Variables with defaults (${NAME:-default}) can be overridden from the shell or a .env file;
+# experiments/smoke-stage1.ps1 sets them for a reproducible run.
+
+name: edge-cloud-iot
+
+services:
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "healthcheck", "-m", "ok"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  cloud-node:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        MODULE: cloud-node
+    image: edge-cloud-iot/cloud-node:dev
+    environment:
+      CLOUD_MODEL_SIMULATEDLATENCY: ${CLOUD_LATENCY:-100ms}
+    ports:
+      - "${CLOUD_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 5s
+
+  edge-node:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        MODULE: edge-node
+    image: edge-cloud-iot/edge-node:dev
+    environment:
+      EDGE_MQTT_BROKERURL: tcp://mosquitto:1883
+      EDGE_CLOUD_BASEURL: http://cloud-node:8081
+      EDGE_JOURNAL_PATH: /results/frames.jsonl
+      EDGE_POLICY_THRESHOLD: ${EDGE_THRESHOLD:-0.8}
+      EDGE_MODEL_SIMULATEDLATENCY: ${EDGE_LATENCY:-30ms}
+      EDGE_QUEUECAPACITY: ${EDGE_QUEUE_CAPACITY:-100}
+    volumes:
+      - ${RESULTS_DIR:-../experiments/results/latest}:/results
+    ports:
+      - "${EDGE_PORT:-8080}:8080"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      cloud-node:
+        condition: service_healthy
+    healthcheck:
+      # UP only after the MQTT subscription is active (see MqttConfig in edge-node).
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 5s
+
+  camera-sim:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        MODULE: camera-sim
+    image: edge-cloud-iot/camera-sim:dev
+    environment:
+      CAMERA_MQTT_BROKERURL: tcp://mosquitto:1883
+      CAMERA_COUNT: ${CAMERA_COUNT:-2}
+      CAMERA_FPS: ${CAMERA_FPS:-5}
+      CAMERA_FRAMESPERCAMERA: ${CAMERA_FRAMES:-50}
+      CAMERA_SEED: ${CAMERA_SEED:-42}
+      CAMERA_SOURCE: ${CAMERA_SOURCE:-synthetic}
+      CAMERA_FOLDER_PATH: /data/frames
+    volumes:
+      # Used only with CAMERA_SOURCE=folder, e.g. DATA_DIR=../data/D-Fire/test
+      - ${DATA_DIR:-../data}:/data/frames:ro
+    depends_on:
+      # Start publishing only when the edge node listens, otherwise the first frames are lost.
+      edge-node:
+        condition: service_healthy
+    restart: "no"

@@ -1,0 +1,12 @@
+# Keep the Docker build context small: only sources are needed.
+.git
+.github
+.idea
+.vscode
+**/target
+data
+models
+experiments
+docs
+ml
+*.md
