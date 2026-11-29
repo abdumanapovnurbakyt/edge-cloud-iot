@@ -27,7 +27,8 @@ camera-sim ──MQTT──▶ edge-node ──HTTP через Toxiproxy──�
 
 ## Статус
 
-Выполнен этап 0 (каркас репозитория). План работ — [PLAN.md](PLAN.md),
+Выполнены этап 0 (каркас) и этап 1 (сквозной стенд на заглушках моделей): кадр проходит
+путь камера → MQTT → edge → cloud → журнал. План работ — [PLAN.md](PLAN.md),
 ход работ — [docs/progress.md](docs/progress.md).
 
 ## Структура
@@ -71,11 +72,37 @@ Maven 3.9.16 в `%USERPROFILE%\.m2\wrapper` и проверит его конт�
 Логи тестов не выводятся в консоль, они сохраняются в
 `<модуль>\target\surefire-reports\*-output.txt`.
 
-Запуск стенда (с этапа 1):
+### Стенд в Docker
+
+Smoke-тест: поднимает стенд, ждёт, пока 2 камеры × 50 кадров пройдут через edge и cloud,
+проверяет журнал и останавливает контейнеры:
+
+```powershell
+.\experiments\smoke-stage1.ps1
+```
+
+Результаты прогона — в `experiments\results\stage1-smoke-<дата>\`: журнал `frames.jsonl`,
+`run-info.json` (параметры, seed, коммит), `summary.json`, логи контейнеров.
+
+Запуск стенда вручную (журнал пишется в `experiments\results\latest\frames.jsonl`):
 
 ```powershell
 docker compose -f deploy/docker-compose.yml up --build
 ```
+
+Основные параметры задаются переменными окружения:
+
+| Переменная | По умолчанию | Смысл |
+| --- | --- | --- |
+| `CAMERA_COUNT`, `CAMERA_FPS`, `CAMERA_FRAMES` | 2, 5, 50 | камеры, кадров в секунду, кадров на камеру (0 — бесконечно) |
+| `CAMERA_SEED` | 42 | seed синтетических кадров и перемешивания |
+| `CAMERA_SOURCE`, `DATA_DIR` | `synthetic`, `../data` | `folder` + путь к разбиению D-Fire (папка с `images/` и `labels/`) |
+| `EDGE_THRESHOLD` | 0.8 | порог τ политики THRESHOLD |
+| `EDGE_LATENCY`, `CLOUD_LATENCY` | 30ms, 100ms | имитация времени инференса заглушками |
+| `RESULTS_DIR` | `../experiments/results/latest` | куда edge пишет журнал |
+
+Порты на хосте: MQTT 1883, edge-node 8080, cloud-node 8081
+(например, `curl http://localhost:8080/actuator/health`).
 
 ## Данные и модели
 
