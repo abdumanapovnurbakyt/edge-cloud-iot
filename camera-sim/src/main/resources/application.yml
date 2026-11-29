@@ -1,3 +1,23 @@
 spring:
   application:
     name: camera-sim
+
+camera:
+  autostart: true
+  count: 2
+  fps: 5
+  frames-per-camera: 50
+  seed: 42
+  source: synthetic
+  synthetic:
+    pool-size: 1000
+    image-size: 416
+    threat-ratio: 0.3
+  folder:
+    # path: C:/data/dfire/test    (or env CAMERA_FOLDER_PATH)
+    shuffle: true
+  mqtt:
+    broker-url: tcp://localhost:1883
+    client-id-prefix: camera-sim
+    qos: 1
+    reconnect-delay: 2s
