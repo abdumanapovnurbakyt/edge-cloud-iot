@@ -1,0 +1,16 @@
+# Edge model: MobileNetV3-Small, fine-tuned from ImageNet weights (see PLAN.md, stage 2).
+name: edge_mobilenetv3s
+arch: mobilenet_v3_small
+pretrained: true
+epochs: 20
+batch_size: 64
+eval_batch_size: 256
+lr: 5.0e-4
+weight_decay: 1.0e-4
+warmup_epochs: 1
+amp: true
+seed: 42
+augment:
+  hflip: 0.5        # probability of a horizontal flip
+  brightness: 0.2   # factor drawn from [1 - b, 1 + b]
+  contrast: 0.2     # factor drawn from [1 - c, 1 + c]

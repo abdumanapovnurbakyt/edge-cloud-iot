@@ -1,0 +1,16 @@
+# Cloud model: ConvNeXt-Tiny, fine-tuned from ImageNet weights (see PLAN.md, stage 2).
+name: cloud_convnext_tiny
+arch: convnext_tiny
+pretrained: true
+epochs: 12
+batch_size: 32
+eval_batch_size: 128
+lr: 1.0e-4
+weight_decay: 0.05
+warmup_epochs: 1
+amp: true
+seed: 42
+augment:
+  hflip: 0.5        # probability of a horizontal flip
+  brightness: 0.2   # factor drawn from [1 - b, 1 + b]
+  contrast: 0.2     # factor drawn from [1 - c, 1 + c]
