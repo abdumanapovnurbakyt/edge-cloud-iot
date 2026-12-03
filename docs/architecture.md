@@ -24,7 +24,7 @@
 ```mermaid
 flowchart LR
     cam[camera-sim] -- MQTT --> mq[(Mosquitto)]
-    mq --> edge[edge-node<br/>MobileNetV3-Small INT8<br/>+ политика]
+    mq --> edge[edge-node<br/>MobileNetV3-Small FP32<br/>+ политика]
     edge -- HTTP REST --> tp[Toxiproxy]
     tp --> cloud[cloud-node<br/>ConvNeXt-Tiny FP32]
     edge --> log[(журнал JSONL)]
