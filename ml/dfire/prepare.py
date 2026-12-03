@@ -65,10 +65,12 @@ def main(argv: list[str] | None = None) -> None:
     records = dataset.scan(args.data)
     dataset.write_manifest(records, args.manifest)
     summary = dataset.summarize(records)
+    next_to_train = dataset.val_frames_next_to_train(records)
     print(f"manifest: {args.manifest} ({len(records)} frames)")
     for split, stats in summary.items():
         print(f"  {split}: {stats['frames']} frames, {stats['positives']} with fire or smoke "
               f"({stats['positive_share']:.1%})")
+    print(f"  val frames next to a train frame: {next_to_train}")
     if args.skip_cache:
         return
 
@@ -79,7 +81,8 @@ def main(argv: list[str] | None = None) -> None:
         step="prepare", manifest=str(args.manifest), manifest_sha256=runinfo.sha256_file(args.manifest),
         input_size=preprocess.INPUT_SIZE, dtype="uint8",
         note="images resized by the preprocessing contract (R-008) and rounded to uint8; training only",
-        split=summary, val_fraction=dataset.VAL_FRACTION, split_seed=dataset.SPLIT_SEED,
+        split=summary, val_block=dataset.VAL_BLOCK, val_stratum=dataset.VAL_STRATUM,
+        split_seed=dataset.SPLIT_SEED, val_frames_next_to_train=next_to_train,
         counts=counts, workers=args.workers, seconds=seconds)
     print(f"cache: {args.cache} in {seconds} s")
 

@@ -1,4 +1,4 @@
-"""D-Fire layout, the train/val/test split (decision R-007) and the frame manifest.
+"""D-Fire layout, the train/val/test split (decisions R-007, R-009) and the frame manifest.
 
 Expected layout under the data root (the official archive plus the official split lists)::
 
@@ -10,6 +10,8 @@ Expected layout under the data root (the official archive plus the official spli
 from __future__ import annotations
 
 import csv
+import re
+from collections import defaultdict
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -20,8 +22,10 @@ from .labels import read_label_file
 
 OFFICIAL_LISTS = {"train": "dfire_train.txt", "test": "dfire_test.txt"}
 SPLITS = ("train", "val", "test")
-VAL_FRACTION = 0.1
+VAL_BLOCK = 50  # consecutive frames of one source per val block
+VAL_STRATUM = 10  # one block of about every 10 goes to val, i.e. about 10 % of train
 SPLIT_SEED = 42
+NAME_PATTERN = re.compile(r"(?P<source>[A-Za-z_]+?)(?P<number>\d+)\.[A-Za-z]+")
 
 
 @dataclass(frozen=True)
@@ -56,25 +60,67 @@ def read_official_list(root: Path, official_split: str) -> list[str]:
     return names
 
 
-def select_val(names_by_label: dict[int, list[str]], fraction: float = VAL_FRACTION,
-               seed: int = SPLIT_SEED) -> set[str]:
-    """Stratified random choice: ``round(fraction * n)`` names of every label go to val.
+def frame_key(name: str) -> tuple[str, int]:
+    """Splits a D-Fire file name such as ``AoF06723.jpg`` into its source and frame number."""
+    match = NAME_PATTERN.fullmatch(name)
+    if match is None:
+        raise ValueError(f"unexpected frame name: {name!r}")
+    return match["source"], int(match["number"])
 
-    Names are sorted before shuffling, so the result depends only on the names, the
-    fraction and the seed.
+
+def select_val(labels: dict[str, int], block: int = VAL_BLOCK, stratum: int = VAL_STRATUM,
+               seed: int = SPLIT_SEED) -> set[str]:
+    """Chooses val as whole blocks of consecutive frames, stratified by label share (R-009).
+
+    Neighbouring frames of a source are often near-duplicates (frames of one video), so a
+    frame-level random choice would leak them between train and val. Frames of each source
+    are ordered by number and cut into blocks of ``block`` frames (the last one may be
+    shorter). The blocks are sorted by their share of positive frames and divided into
+    ``round(blocks / stratum)`` nearly equal strata; one random block of each stratum goes
+    to val. The result depends only on the names, labels, parameters and seed.
     """
-    if not 0.0 < fraction < 1.0:
-        raise ValueError(f"fraction must be in (0, 1), got {fraction}")
+    if block < 1 or stratum < 2:
+        raise ValueError(f"need block >= 1 and stratum >= 2, got {block} and {stratum}")
+    by_source: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for name in labels:
+        source, number = frame_key(name)
+        by_source[source].append((number, name))
+
     rng = np.random.default_rng(seed)
     chosen: set[str] = set()
-    for label in sorted(names_by_label):
-        names = sorted(names_by_label[label])
-        k = int(np.floor(fraction * len(names) + 0.5))
-        chosen.update(names[i] for i in rng.permutation(len(names))[:k])
+    for source in sorted(by_source):
+        frames = sorted(by_source[source])
+        numbers = [number for number, _ in frames]
+        if len(set(numbers)) != len(numbers):
+            raise ValueError(f"{source}: two frames share a number")
+        blocks = [[name for _, name in frames[i:i + block]] for i in range(0, len(frames), block)]
+        share = np.array([np.mean([labels[name] for name in b]) for b in blocks])
+        order = np.argsort(share, kind="stable")
+        strata = int(np.floor(len(blocks) / stratum + 0.5))
+        for group in (np.array_split(order, strata) if strata else []):
+            chosen.update(blocks[group[rng.integers(len(group))]])
     return chosen
 
 
-def scan(root: Path, val_fraction: float = VAL_FRACTION, seed: int = SPLIT_SEED) -> list[FrameRecord]:
+def val_frames_next_to_train(records: list[FrameRecord]) -> int:
+    """Counts val frames whose neighbour by number in the same source is a train frame."""
+    by_source: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for record in records:
+        if record.official_split == "train":
+            source, number = frame_key(record.name)
+            by_source[source].append((number, record.split))
+    count = 0
+    for frames in by_source.values():
+        splits = [split for _, split in sorted(frames)]
+        for i, split in enumerate(splits):
+            neighbours = splits[max(i - 1, 0):i] + splits[i + 1:i + 2]
+            if split == "val" and "train" in neighbours:
+                count += 1
+    return count
+
+
+def scan(root: Path, block: int = VAL_BLOCK, stratum: int = VAL_STRATUM,
+         seed: int = SPLIT_SEED) -> list[FrameRecord]:
     """Reads labels and image headers and assigns every frame to train, val or test."""
     official = {split: read_official_list(root, split) for split in OFFICIAL_LISTS}
     overlap = set(official["train"]) & set(official["test"])
@@ -94,11 +140,8 @@ def scan(root: Path, val_fraction: float = VAL_FRACTION, seed: int = SPLIT_SEED)
                 image_format, (width, height) = image.format, image.size
             scanned.append((name, official_split, frame, image_path.stat().st_size, image_format, width, height))
 
-    train_by_label: dict[int, list[str]] = {}
-    for name, official_split, frame, *_ in scanned:
-        if official_split == "train":
-            train_by_label.setdefault(frame.label, []).append(name)
-    val = select_val(train_by_label, val_fraction, seed)
+    train_labels = {name: frame.label for name, official_split, frame, *_ in scanned if official_split == "train"}
+    val = select_val(train_labels, block, stratum, seed)
 
     return [
         FrameRecord(name=name, split="val" if name in val else official_split, official_split=official_split,

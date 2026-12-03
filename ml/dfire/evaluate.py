@@ -98,7 +98,7 @@ def write_predictions(records: list[dataset.FrameRecord], probabilities: dict[st
 
 
 def criterion(split_metrics: dict) -> dict:
-    """Stage 2 checks: cloud vs edge INT8 (R-009) and the INT8 vs FP32 drop of the edge model."""
+    """Stage 2 checks: cloud vs edge INT8 (R-010) and the INT8 vs FP32 drop of the edge model."""
     edge, edge_fp32, cloud = split_metrics["p_edge_int8"], split_metrics["p_edge_fp32"], split_metrics["p_cloud"]
     f1_gain = cloud["f1"] - edge["f1"]
     int8_drop = edge_fp32["f1"] - edge["f1"]
