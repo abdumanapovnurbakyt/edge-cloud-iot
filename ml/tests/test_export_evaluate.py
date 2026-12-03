@@ -25,24 +25,26 @@ def test_export_has_contract_names_dynamic_batch_and_sigmoid(tmp_path):
     assert ((out > 0) & (out < 1)).all()
 
 
-def metric(f1, miss_rate):
-    return {"f1": f1, "miss_rate": miss_rate}
+def test_criterion_checks_misses_escalation_and_int8_drop():
+    labels = np.array([1, 1, 1, 1, 0, 0, 0, 0, 1, 0])
+    edge = np.array([0.9, 0.8, 0.45, 0.4, 0.1, 0.2, 0.55, 0.3, 0.9, 0.1])  # 2 misses, 1 false alarm
+    cloud = np.array([0.9, 0.9, 0.9, 0.9, 0.1, 0.1, 0.1, 0.1, 0.9, 0.1])  # no errors
+    report = evaluate.criterion(labels, {"p_edge_fp32": edge, "p_cloud": cloud, "p_edge_int8": edge})
+    assert report["cloud_fewer_misses"] is True
+    # The 20 % least confident frames (0.45 and 0.55) go to the cloud: one miss and the false alarm are fixed.
+    at_20 = next(e for e in report["escalation_of_least_confident"] if e["share"] == 0.2)
+    assert at_20["miss_rate"] == 0.2 and at_20["fpr"] == 0.0
+    assert report["escalation_20pc_improves_edge"] is True
+    assert report["edge_int8_f1_drop_vs_fp32"] == 0.0 and report["int8_drop_within_2pp"] is True
 
 
-def test_criterion_requires_three_points_of_f1_and_fewer_misses():
-    passed = evaluate.criterion({"p_edge_int8": metric(0.85, 0.12), "p_edge_fp32": metric(0.86, 0.11),
-                                 "p_cloud": metric(0.88, 0.10)})
-    assert passed["cloud_clearly_better"] is True
-    assert passed["int8_drop_within_2pp"] is True
-
-    small_gain = evaluate.criterion({"p_edge_int8": metric(0.86, 0.12), "p_edge_fp32": metric(0.89, 0.11),
-                                     "p_cloud": metric(0.88, 0.10)})
-    assert small_gain["cloud_clearly_better"] is False
-    assert small_gain["int8_drop_within_2pp"] is False
-
-    more_misses = evaluate.criterion({"p_edge_int8": metric(0.80, 0.10), "p_edge_fp32": metric(0.80, 0.10),
-                                      "p_cloud": metric(0.90, 0.11)})
-    assert more_misses["cloud_clearly_better"] is False
+def test_criterion_fails_when_the_cloud_does_not_help():
+    labels = np.array([1, 1, 0, 0])
+    edge = np.array([0.9, 0.6, 0.4, 0.1])
+    report = evaluate.criterion(labels, {"p_edge_fp32": edge, "p_cloud": 1 - edge})
+    assert report["cloud_fewer_misses"] is False
+    assert report["escalation_20pc_improves_edge"] is False
+    assert "int8_drop_within_2pp" not in report
 
 
 def test_predictions_csv_layout(tmp_path):

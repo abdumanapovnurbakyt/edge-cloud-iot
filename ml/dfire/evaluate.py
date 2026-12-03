@@ -8,8 +8,12 @@ Committed outputs:
 
 * ``ml/results/predictions_val.csv``, ``predictions_test.csv`` - one row per frame: labels,
   box counts, file size, image size and the probabilities of the three models;
-* ``ml/results/metrics.json`` - metrics at threshold 0.5, CPU latency, preprocessing time;
-* ``models/manifest.json`` - SHA-256, size and input/output spec of the ONNX models.
+* ``ml/results/metrics.json`` - metrics at threshold 0.5, the model selection checks (R-010),
+  CPU latency, preprocessing time;
+* ``models/manifest.json`` - SHA-256, size, role and input/output spec of the ONNX models.
+
+The edge FP32 and cloud models are used by the system; the edge INT8 model is evaluated
+only to document why it was rejected (R-010).
 
 Probabilities are rounded to 6 decimals before metrics are computed, so the metrics match
 the CSV files exactly. Latency is measured on this machine's CPU (batch 1, after warm-up).
@@ -33,10 +37,14 @@ from . import dataset, metrics, prepare, preprocess, runinfo
 from .export_onnx import INPUT_NAME, OUTPUT_NAME
 
 MODELS = {
-    "p_edge_int8": {"file": "edge_mobilenetv3s_int8.onnx", "arch": "mobilenet_v3_small", "precision": "int8"},
-    "p_edge_fp32": {"file": "edge_mobilenetv3s_fp32.onnx", "arch": "mobilenet_v3_small", "precision": "fp32"},
-    "p_cloud": {"file": "cloud_convnext_tiny_fp32.onnx", "arch": "convnext_tiny", "precision": "fp32"},
+    "p_edge_fp32": {"file": "edge_mobilenetv3s_fp32.onnx", "arch": "mobilenet_v3_small", "precision": "fp32",
+                    "role": "edge"},
+    "p_cloud": {"file": "cloud_convnext_tiny_fp32.onnx", "arch": "convnext_tiny", "precision": "fp32",
+                "role": "cloud"},
+    "p_edge_int8": {"file": "edge_mobilenetv3s_int8.onnx", "arch": "mobilenet_v3_small", "precision": "int8",
+                    "role": "rejected"},
 }
+ESCALATION_SHARES = (0.05, 0.1, 0.2, 0.3)
 DEFAULT_MODELS = runinfo.REPO_ROOT / "models"
 DEFAULT_RESULTS = runinfo.REPO_ROOT / "ml" / "results"
 FRAME_COLUMNS = ("name", "split", "label", "n_smoke", "n_fire", "file_bytes", "image_format", "width", "height")
@@ -97,15 +105,31 @@ def write_predictions(records: list[dataset.FrameRecord], probabilities: dict[st
             writer.writerow([*frame, *(f"{probabilities[c][i]:.6f}" for c in probabilities)])
 
 
-def criterion(split_metrics: dict) -> dict:
-    """Stage 2 checks: cloud vs edge INT8 (R-010) and the INT8 vs FP32 drop of the edge model."""
-    edge, edge_fp32, cloud = split_metrics["p_edge_int8"], split_metrics["p_edge_fp32"], split_metrics["p_cloud"]
-    f1_gain = cloud["f1"] - edge["f1"]
-    int8_drop = edge_fp32["f1"] - edge["f1"]
-    return {"cloud_f1_minus_edge_int8_f1": round(f1_gain, 4),
-            "cloud_miss_rate_minus_edge_int8": round(cloud["miss_rate"] - edge["miss_rate"], 4),
-            "cloud_clearly_better": bool(f1_gain >= 0.03 and cloud["miss_rate"] < edge["miss_rate"]),
-            "edge_int8_f1_drop_vs_fp32": round(int8_drop, 4), "int8_drop_within_2pp": bool(int8_drop <= 0.02)}
+def criterion(labels: np.ndarray, probabilities: dict[str, np.ndarray]) -> dict:
+    """Model selection checks (R-010) and the INT8 vs FP32 drop of the edge model.
+
+    The cloud model is worth calling if it misses fewer threats than the edge model and if
+    sending the least confident 20 % of frames to it improves both F1 and the miss rate.
+    """
+    edge, cloud = probabilities["p_edge_fp32"], probabilities["p_cloud"]
+    edge_m, cloud_m = metrics.binary_metrics(labels, edge), metrics.binary_metrics(labels, cloud)
+    escalation = []
+    for share in ESCALATION_SHARES:
+        m = metrics.binary_metrics(labels, metrics.escalate_uncertain(edge, cloud, share))
+        escalation.append({"share": share, "f1": round(m["f1"], 4), "miss_rate": round(m["miss_rate"], 4),
+                           "fpr": round(m["fpr"], 4), "accuracy": round(m["accuracy"], 4)})
+    at_20 = next(e for e in escalation if e["share"] == 0.2)
+    report = {
+        "cloud_f1_minus_edge_f1": round(cloud_m["f1"] - edge_m["f1"], 4),
+        "cloud_miss_rate_minus_edge": round(cloud_m["miss_rate"] - edge_m["miss_rate"], 4),
+        "cloud_fewer_misses": bool(cloud_m["miss_rate"] < edge_m["miss_rate"]),
+        "escalation_of_least_confident": escalation,
+        "escalation_20pc_improves_edge": bool(at_20["f1"] > edge_m["f1"] and at_20["miss_rate"] < edge_m["miss_rate"]),
+    }
+    if "p_edge_int8" in probabilities:
+        int8_drop = edge_m["f1"] - metrics.binary_metrics(labels, probabilities["p_edge_int8"])["f1"]
+        report.update(edge_int8_f1_drop_vs_fp32=round(int8_drop, 4), int8_drop_within_2pp=bool(int8_drop <= 0.02))
+    return report
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -131,7 +155,7 @@ def main(argv: list[str] | None = None) -> None:
         write_predictions(subset, probabilities, args.results / f"predictions_{split}.csv")
         labels = np.array([r.label for r in subset])
         report["splits"][split] = {column: metrics.binary_metrics(labels, p) for column, p in probabilities.items()}
-        report[f"criterion_{split}"] = criterion(report["splits"][split])
+        report[f"criterion_{split}"] = criterion(labels, probabilities)
 
     test = [r for r in records if r.split == "test"]
     sample_paths = [str(args.data / r.image_path) for r in test[:64]]

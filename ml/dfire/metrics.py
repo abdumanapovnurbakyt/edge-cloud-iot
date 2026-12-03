@@ -80,6 +80,25 @@ def binary_metrics(y_true, probability, threshold: float = 0.5) -> dict[str, flo
     }
 
 
+def escalate_uncertain(edge, cloud, share: float) -> np.ndarray:
+    """Combined answer when the least confident ``share`` of edge answers is replaced by the cloud.
+
+    Confidence is the distance of the edge probability from 0.5; ties keep the input order.
+    This is an offline THRESHOLD-style policy used to check that escalation can help (R-010).
+    """
+    e = np.asarray(edge, dtype=np.float64)
+    c = np.asarray(cloud, dtype=np.float64)
+    if e.shape != c.shape or e.ndim != 1:
+        raise ValueError("edge and cloud answers must be 1-D arrays of one length")
+    if not 0.0 <= share <= 1.0:
+        raise ValueError(f"share must be in [0, 1], got {share}")
+    k = int(np.floor(share * len(e) + 0.5))
+    escalated = np.argsort(np.abs(e - 0.5), kind="stable")[:k]
+    combined = e.copy()
+    combined[escalated] = c[escalated]
+    return combined
+
+
 def latency_summary(values_ms) -> dict[str, float]:
     """Mean, std and percentiles (linear interpolation) of latencies in milliseconds."""
     v = np.asarray(values_ms, dtype=np.float64)

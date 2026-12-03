@@ -48,14 +48,18 @@ class ArrayReader(CalibrationDataReader):
         return None if batch is None else {INPUT_NAME: batch}
 
 
-def quantize(fp32: Path, int8: Path, inputs: np.ndarray, method: str) -> None:
+DEFAULTS = {"quant_format": QuantFormat.QDQ, "per_channel": True, "activation_type": QuantType.QUInt8,
+            "weight_type": QuantType.QInt8}
+
+
+def quantize(fp32: Path, int8: Path, inputs: np.ndarray, method: str = "minmax", **overrides) -> None:
+    """Static quantization with ``DEFAULTS``; ``overrides`` go to ``quantize_static`` (see dfire.quantize_study)."""
     int8.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         prepared = Path(tmp) / "prepared.onnx"
         quant_pre_process(str(fp32), str(prepared))
-        quantize_static(str(prepared), str(int8), ArrayReader(inputs), quant_format=QuantFormat.QDQ,
-                        per_channel=True, activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8,
-                        calibrate_method=METHODS[method])
+        quantize_static(str(prepared), str(int8), ArrayReader(inputs),
+                        **{**DEFAULTS, "calibrate_method": METHODS[method], **overrides})
 
 
 def main(argv: list[str] | None = None) -> None:

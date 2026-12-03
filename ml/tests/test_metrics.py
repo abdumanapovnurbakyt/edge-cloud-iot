@@ -68,3 +68,21 @@ def test_latency_summary():
     assert s["p95_ms"] == pytest.approx(95.05)
     assert s["p99_ms"] == pytest.approx(99.01)
     assert s["max_ms"] == 100
+
+
+def test_escalate_uncertain_replaces_the_least_confident_edge_answers():
+    edge = np.array([0.95, 0.45, 0.70, 0.52, 0.05])
+    cloud = np.array([0.10, 0.90, 0.20, 0.10, 0.80])
+    # Distances from 0.5: 0.45, 0.05, 0.20, 0.02, 0.45 -> the order of escalation is 3, 1, 2, 0, 4.
+    assert metrics.escalate_uncertain(edge, cloud, 0.0).tolist() == edge.tolist()
+    assert metrics.escalate_uncertain(edge, cloud, 0.4).tolist() == [0.95, 0.90, 0.70, 0.10, 0.05]
+    assert metrics.escalate_uncertain(edge, cloud, 0.6).tolist() == [0.95, 0.90, 0.20, 0.10, 0.05]
+    assert metrics.escalate_uncertain(edge, cloud, 1.0).tolist() == cloud.tolist()
+
+
+def test_escalate_uncertain_rejects_bad_input():
+    with pytest.raises(ValueError):
+        metrics.escalate_uncertain([0.1, 0.2], [0.3], 0.5)
+    with pytest.raises(ValueError):
+        metrics.escalate_uncertain([0.1], [0.3], 1.5)
+
