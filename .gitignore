@@ -4,6 +4,11 @@ target/
 # Datasets and model weights are kept locally, never committed
 data/
 models/*.onnx
+*.pt
+
+# Training runs: checkpoints, histories and run info stay local
+ml/runs/
+.pytest_cache/
 
 # Experiment results (configs, seeds and commit hash are stored next to them locally)
 experiments/results/

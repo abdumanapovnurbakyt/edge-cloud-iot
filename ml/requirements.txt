@@ -1,0 +1,16 @@
+# Full environment for data preparation, training, ONNX export, quantization and evaluation.
+# Python 3.11, Windows x64, NVIDIA GPU with a driver that supports CUDA 13.0 (see docs/decisions.md, R-006).
+#   python -m venv ml\.venv
+#   ml\.venv\Scripts\python.exe -m pip install -r ml\requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
+onnx==1.23.2
+onnxscript==0.7.2
+onnxruntime==1.32.0
+numpy==2.4.6
+pillow==13.0.0
+pandas==3.1.1
+pyyaml==6.0.4
+tqdm==4.70.1
+pytest==9.2.0
