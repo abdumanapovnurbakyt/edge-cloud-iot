@@ -1,0 +1,1463 @@
+{
+  "created": "2026-12-03T23:14:29+05:00",
+  "git": {
+    "commit": "ff0adc584cf8140825de6ad9f0f70245db4fe993",
+    "dirty": false
+  },
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "logical_cpus": 12,
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "numpy": "2.4.6",
+      "pillow": "13.0.0",
+      "onnx": "1.23.2",
+      "onnxscript": "0.7.2",
+      "onnxruntime": "1.32.0",
+      "pandas": "3.1.1"
+    },
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "cuda": "13.0",
+      "cudnn": 92400
+    }
+  },
+  "step": "quantization-study",
+  "split": "val",
+  "frames": 1750,
+  "limit": null,
+  "calibration_frames": 512,
+  "calibration_seed": 42,
+  "note": "latency on this machine's CPU, batch 1, 4 threads; hybrid P/E cores make it noisy",
+  "results": [
+    {
+      "variant": "fp32",
+      "settings": {},
+      "bytes": 6383833,
+      "f1": 0.9448,
+      "roc_auc": 0.9871,
+      "miss_rate": 0.0803,
+      "fpr": 0.0358,
+      "f1_drop_vs_fp32": 0.0,
+      "mean_abs_diff_vs_fp32": 0.0,
+      "latency_threads_4_p50_ms": 1.159
+    },
+    {
+      "variant": "default",
+      "settings": {
+        "method": "minmax"
+      },
+      "bytes": 1801126,
+      "f1": 0.2096,
+      "roc_auc": 0.565,
+      "miss_rate": 0.8815,
+      "fpr": 0.0159,
+      "f1_drop_vs_fp32": 0.7352,
+      "mean_abs_diff_vs_fp32": 0.475,
+      "latency_threads_4_p50_ms": 1.727
+    },
+    {
+      "variant": "percentile calibration",
+      "settings": {
+        "method": "percentile"
+      },
+      "bytes": 1801142,
+      "f1": 0.2023,
+      "roc_auc": 0.6896,
+      "miss_rate": 0.8865,
+      "fpr": 0.0106,
+      "f1_drop_vs_fp32": 0.7425,
+      "mean_abs_diff_vs_fp32": 0.471,
+      "latency_threads_4_p50_ms": 1.667
+    },
+    {
+      "variant": "entropy calibration",
+      "settings": {
+        "method": "entropy"
+      },
+      "bytes": 1801126,
+      "f1": 0.2096,
+      "roc_auc": 0.565,
+      "miss_rate": 0.8815,
+      "fpr": 0.0159,
+      "f1_drop_vs_fp32": 0.7352,
+      "mean_abs_diff_vs_fp32": 0.475,
+      "latency_threads_4_p50_ms": 1.691
+    },
+    {
+      "variant": "per-tensor weights",
+      "settings": {
+        "method": "minmax",
+        "per_channel": "False"
+      },
+      "bytes": 1669935,
+      "f1": 0.2246,
+      "roc_auc": 0.5322,
+      "miss_rate": 0.8655,
+      "fpr": 0.0836,
+      "f1_drop_vs_fp32": 0.7202,
+      "mean_abs_diff_vs_fp32": 0.4843,
+      "latency_threads_4_p50_ms": 1.603
+    },
+    {
+      "variant": "reduced range",
+      "settings": {
+        "method": "minmax",
+        "reduce_range": "True"
+      },
+      "bytes": 1801126,
+      "f1": 0.4443,
+      "roc_auc": 0.7131,
+      "miss_rate": 0.7038,
+      "fpr": 0.0491,
+      "f1_drop_vs_fp32": 0.5005,
+      "mean_abs_diff_vs_fp32": 0.3913,
+      "latency_threads_4_p50_ms": 1.642
+    },
+    {
+      "variant": "int8 activations (S8S8)",
+      "settings": {
+        "method": "minmax",
+        "activation_type": "QInt8"
+      },
+      "bytes": 1802039,
+      "f1": 0.211,
+      "roc_auc": 0.5653,
+      "miss_rate": 0.8805,
+      "fpr": 0.0172,
+      "f1_drop_vs_fp32": 0.7338,
+      "mean_abs_diff_vs_fp32": 0.4752,
+      "latency_threads_4_p50_ms": 3.94
+    },
+    {
+      "variant": "uint8 weights (U8U8)",
+      "settings": {
+        "method": "minmax",
+        "weight_type": "QUInt8"
+      },
+      "bytes": 1811122,
+      "f1": 0.1756,
+      "roc_auc": 0.5847,
+      "miss_rate": 0.9026,
+      "fpr": 0.0159,
+      "f1_drop_vs_fp32": 0.7693,
+      "mean_abs_diff_vs_fp32": 0.4849,
+      "latency_threads_4_p50_ms": 1.893
+    },
+    {
+      "variant": "Conv and Gemm only",
+      "settings": {
+        "method": "minmax",
+        "op_types_to_quantize": [
+          "Conv",
+          "Gemm"
+        ]
+      },
+      "bytes": 1786868,
+      "f1": 0.0825,
+      "roc_auc": 0.5618,
+      "miss_rate": 0.9568,
+      "fpr": 0.004,
+      "f1_drop_vs_fp32": 0.8623,
+      "mean_abs_diff_vs_fp32": 0.5144,
+      "latency_threads_4_p50_ms": 1.864
+    },
+    {
+      "variant": "Conv and Gemm only, first and depthwise Conv in FP32",
+      "settings": {
+        "method": "minmax",
+        "op_types_to_quantize": [
+          "Conv",
+          "Gemm"
+        ],
+        "nodes_to_exclude": [
+          "node_Conv_506",
+          "node_Conv_508",
+          "node_Conv_514",
+          "node_Conv_520",
+          "node_Conv_526",
+          "node_Conv_532",
+          "node_Conv_538",
+          "node_Conv_544",
+          "node_Conv_550",
+          "node_Conv_556",
+          "node_Conv_562",
+          "node_Conv_568"
+        ]
+      },
+      "bytes": 1912360,
+      "f1": 0.8221,
+      "roc_auc": 0.9546,
+      "miss_rate": 0.2902,
+      "fpr": 0.0225,
+      "f1_drop_vs_fp32": 0.1227,
+      "mean_abs_diff_vs_fp32": 0.1479,
+      "latency_threads_4_p50_ms": 1.867
+    }
+  ],
+  "layer_errors_default": [
+    {
+      "op": "Conv",
+      "tensor": "getitem",
+      "shape": [
+        16,
+        112,
+        112
+      ],
+      "relative_error": 0.0319
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_HS_X",
+      "shape": [
+        16,
+        112,
+        112
+      ],
+      "relative_error": 0.0683
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish",
+      "shape": [
+        16,
+        112,
+        112
+      ],
+      "relative_error": 0.1025
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu",
+      "shape": [
+        16,
+        56,
+        56
+      ],
+      "relative_error": 0.6694
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean",
+      "shape": [
+        16,
+        1,
+        1
+      ],
+      "relative_error": 0.1029
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_1",
+      "shape": [
+        8,
+        1,
+        1
+      ],
+      "relative_error": null
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_3",
+      "shape": [
+        16,
+        1,
+        1
+      ],
+      "relative_error": 0.0
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid",
+      "shape": [
+        16,
+        1,
+        1
+      ],
+      "relative_error": 0.0009
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_141",
+      "shape": [
+        16,
+        56,
+        56
+      ],
+      "relative_error": 0.2178
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_6",
+      "shape": [
+        16,
+        56,
+        56
+      ],
+      "relative_error": 0.6916
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_2",
+      "shape": [
+        72,
+        56,
+        56
+      ],
+      "relative_error": 0.8289
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_3",
+      "shape": [
+        72,
+        28,
+        28
+      ],
+      "relative_error": 0.9585
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_15",
+      "shape": [
+        24,
+        28,
+        28
+      ],
+      "relative_error": 0.8897
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_4",
+      "shape": [
+        88,
+        28,
+        28
+      ],
+      "relative_error": 1.0577
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_5",
+      "shape": [
+        88,
+        28,
+        28
+      ],
+      "relative_error": 0.8235
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_24",
+      "shape": [
+        24,
+        28,
+        28
+      ],
+      "relative_error": 0.9451
+    },
+    {
+      "op": "Add",
+      "tensor": "add_201",
+      "shape": [
+        24,
+        28,
+        28
+      ],
+      "relative_error": 1.0874
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_27",
+      "shape": [
+        96,
+        28,
+        28
+      ],
+      "relative_error": 0.8946
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_0_HS_X",
+      "shape": [
+        96,
+        28,
+        28
+      ],
+      "relative_error": 0.3599
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_1",
+      "shape": [
+        96,
+        28,
+        28
+      ],
+      "relative_error": 0.9179
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_30",
+      "shape": [
+        96,
+        14,
+        14
+      ],
+      "relative_error": 0.6464
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_1_HS_X",
+      "shape": [
+        96,
+        14,
+        14
+      ],
+      "relative_error": 0.2468
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_2",
+      "shape": [
+        96,
+        14,
+        14
+      ],
+      "relative_error": 0.6132
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_1",
+      "shape": [
+        96,
+        1,
+        1
+      ],
+      "relative_error": 0.4642
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_6",
+      "shape": [
+        24,
+        1,
+        1
+      ],
+      "relative_error": null
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_14",
+      "shape": [
+        96,
+        1,
+        1
+      ],
+      "relative_error": 0.0
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_1",
+      "shape": [
+        96,
+        1,
+        1
+      ],
+      "relative_error": 0.0012
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_465",
+      "shape": [
+        96,
+        14,
+        14
+      ],
+      "relative_error": 0.5577
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_33",
+      "shape": [
+        40,
+        14,
+        14
+      ],
+      "relative_error": 1.4755
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_36",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.9429
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_2_HS_X",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.2339
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_3",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 1.0808
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_39",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.9623
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_3_HS_X",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.385
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_4",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 1.1352
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_2",
+      "shape": [
+        240,
+        1,
+        1
+      ],
+      "relative_error": 0.9994
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_7",
+      "shape": [
+        64,
+        1,
+        1
+      ],
+      "relative_error": 1.332
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_19",
+      "shape": [
+        240,
+        1,
+        1
+      ],
+      "relative_error": 0.3755
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_2",
+      "shape": [
+        240,
+        1,
+        1
+      ],
+      "relative_error": 0.2472
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_725",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.888
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_42",
+      "shape": [
+        40,
+        14,
+        14
+      ],
+      "relative_error": 1.185
+    },
+    {
+      "op": "Add",
+      "tensor": "add_421",
+      "shape": [
+        40,
+        14,
+        14
+      ],
+      "relative_error": 1.3753
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_45",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.9754
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_4_HS_X",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.2422
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_5",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 1.0874
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_48",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 1.043
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_5_HS_X",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 0.414
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_6",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 1.2137
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_3",
+      "shape": [
+        240,
+        1,
+        1
+      ],
+      "relative_error": 1.2929
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_8",
+      "shape": [
+        64,
+        1,
+        1
+      ],
+      "relative_error": 1.6752
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_24",
+      "shape": [
+        240,
+        1,
+        1
+      ],
+      "relative_error": 0.3157
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_3",
+      "shape": [
+        240,
+        1,
+        1
+      ],
+      "relative_error": 0.2401
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_991",
+      "shape": [
+        240,
+        14,
+        14
+      ],
+      "relative_error": 1.0643
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_51",
+      "shape": [
+        40,
+        14,
+        14
+      ],
+      "relative_error": 1.2472
+    },
+    {
+      "op": "Add",
+      "tensor": "add_539",
+      "shape": [
+        40,
+        14,
+        14
+      ],
+      "relative_error": 1.2953
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_54",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 1.0394
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_6_HS_X",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 0.3061
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_7",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 0.9304
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_57",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 0.9208
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_7_HS_X",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 0.301
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_8",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 0.8796
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_4",
+      "shape": [
+        120,
+        1,
+        1
+      ],
+      "relative_error": 0.4747
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_9",
+      "shape": [
+        32,
+        1,
+        1
+      ],
+      "relative_error": 0.7687
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_29",
+      "shape": [
+        120,
+        1,
+        1
+      ],
+      "relative_error": 0.1512
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_4",
+      "shape": [
+        120,
+        1,
+        1
+      ],
+      "relative_error": 0.0499
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_1257",
+      "shape": [
+        120,
+        14,
+        14
+      ],
+      "relative_error": 0.794
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_60",
+      "shape": [
+        48,
+        14,
+        14
+      ],
+      "relative_error": 1.2028
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_63",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 0.9305
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_8_HS_X",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 0.2292
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_9",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 0.9939
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_66",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 0.9929
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_9_HS_X",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 0.3647
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_10",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 1.0785
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_5",
+      "shape": [
+        144,
+        1,
+        1
+      ],
+      "relative_error": 1.021
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_10",
+      "shape": [
+        40,
+        1,
+        1
+      ],
+      "relative_error": 1.0815
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_34",
+      "shape": [
+        144,
+        1,
+        1
+      ],
+      "relative_error": 0.2422
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_5",
+      "shape": [
+        144,
+        1,
+        1
+      ],
+      "relative_error": 0.1891
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_1517",
+      "shape": [
+        144,
+        14,
+        14
+      ],
+      "relative_error": 0.896
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_69",
+      "shape": [
+        48,
+        14,
+        14
+      ],
+      "relative_error": 1.1119
+    },
+    {
+      "op": "Add",
+      "tensor": "add_759",
+      "shape": [
+        48,
+        14,
+        14
+      ],
+      "relative_error": 1.1714
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_72",
+      "shape": [
+        288,
+        14,
+        14
+      ],
+      "relative_error": 0.7656
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_10_HS_X",
+      "shape": [
+        288,
+        14,
+        14
+      ],
+      "relative_error": 0.4016
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_11",
+      "shape": [
+        288,
+        14,
+        14
+      ],
+      "relative_error": 0.9798
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_75",
+      "shape": [
+        288,
+        7,
+        7
+      ],
+      "relative_error": 0.9617
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_11_HS_X",
+      "shape": [
+        288,
+        7,
+        7
+      ],
+      "relative_error": 0.2382
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_12",
+      "shape": [
+        288,
+        7,
+        7
+      ],
+      "relative_error": 1.0436
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_6",
+      "shape": [
+        288,
+        1,
+        1
+      ],
+      "relative_error": 0.9073
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_11",
+      "shape": [
+        72,
+        1,
+        1
+      ],
+      "relative_error": 1.9852
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_39",
+      "shape": [
+        288,
+        1,
+        1
+      ],
+      "relative_error": 0.5134
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_6",
+      "shape": [
+        288,
+        1,
+        1
+      ],
+      "relative_error": 0.1969
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_1783",
+      "shape": [
+        288,
+        7,
+        7
+      ],
+      "relative_error": 0.8416
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_78",
+      "shape": [
+        96,
+        7,
+        7
+      ],
+      "relative_error": 1.2265
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_81",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.9717
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_12_HS_X",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.2148
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_13",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.0199
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_84",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.081
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_13_HS_X",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.3905
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_14",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.1047
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_7",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 1.2705
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_12",
+      "shape": [
+        144,
+        1,
+        1
+      ],
+      "relative_error": 1.603
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_44",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 0.2667
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_7",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 0.3548
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_2043",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.0719
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_87",
+      "shape": [
+        96,
+        7,
+        7
+      ],
+      "relative_error": 1.2022
+    },
+    {
+      "op": "Add",
+      "tensor": "add_979",
+      "shape": [
+        96,
+        7,
+        7
+      ],
+      "relative_error": 1.2157
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_90",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.8466
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_14_HS_X",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.3348
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_15",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.9654
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_93",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.0811
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_15_HS_X",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.3533
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_16",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.1157
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_8",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 1.338
+    },
+    {
+      "op": "Relu",
+      "tensor": "relu_13",
+      "shape": [
+        144,
+        1,
+        1
+      ],
+      "relative_error": 1.5377
+    },
+    {
+      "op": "Conv",
+      "tensor": "conv2d_49",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 0.3646
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "hardsigmoid_8",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 0.6147
+    },
+    {
+      "op": "Mul",
+      "tensor": "mul_2309",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.1656
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_96",
+      "shape": [
+        96,
+        7,
+        7
+      ],
+      "relative_error": 1.1857
+    },
+    {
+      "op": "Add",
+      "tensor": "add_1097",
+      "shape": [
+        96,
+        7,
+        7
+      ],
+      "relative_error": 1.1561
+    },
+    {
+      "op": "Conv",
+      "tensor": "getitem_99",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.9909
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_16_HS_X",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 0.786
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_17",
+      "shape": [
+        576,
+        7,
+        7
+      ],
+      "relative_error": 1.1157
+    },
+    {
+      "op": "ReduceMean",
+      "tensor": "mean_9",
+      "shape": [
+        576,
+        1,
+        1
+      ],
+      "relative_error": 1.0322
+    },
+    {
+      "op": "Reshape",
+      "tensor": "view",
+      "shape": [
+        576
+      ],
+      "relative_error": 1.0322
+    },
+    {
+      "op": "Gemm",
+      "tensor": "linear",
+      "shape": [
+        1024
+      ],
+      "relative_error": 0.968
+    },
+    {
+      "op": "HardSigmoid",
+      "tensor": "_inlfunc_HardSwish_token_17_HS_X",
+      "shape": [
+        1024
+      ],
+      "relative_error": 0.5006
+    },
+    {
+      "op": "Mul",
+      "tensor": "hardswish_18",
+      "shape": [
+        1024
+      ],
+      "relative_error": 1.0209
+    },
+    {
+      "op": "Gemm",
+      "tensor": "linear_1",
+      "shape": [
+        1
+      ],
+      "relative_error": 0.8581
+    }
+  ]
+}

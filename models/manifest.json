@@ -1,0 +1,52 @@
+{
+  "input": {
+    "name": "input",
+    "shape": [
+      "N",
+      3,
+      224,
+      224
+    ],
+    "dtype": "float32",
+    "preprocessing": "docs/decisions.md R-008, ml/dfire/preprocess.py"
+  },
+  "output": {
+    "name": "prob",
+    "shape": [
+      "N",
+      1
+    ],
+    "dtype": "float32",
+    "meaning": "probability of fire or smoke"
+  },
+  "models": {
+    "p_edge_fp32": {
+      "file": "edge_mobilenetv3s_fp32.onnx",
+      "arch": "mobilenet_v3_small",
+      "precision": "fp32",
+      "role": "edge",
+      "bytes": 6383833,
+      "sha256": "3a6e9177228afc16f017c8d69a26b50199de4d82ca7e09b1beec70a95d68fd78"
+    },
+    "p_cloud": {
+      "file": "cloud_convnext_tiny_fp32.onnx",
+      "arch": "convnext_tiny",
+      "precision": "fp32",
+      "role": "cloud",
+      "bytes": 111994100,
+      "sha256": "ba9c7b1c105f46fcf6696b73fa3f87f0d513fd868349400a9570039000d4ab4e"
+    },
+    "p_edge_int8": {
+      "file": "edge_mobilenetv3s_int8.onnx",
+      "arch": "mobilenet_v3_small",
+      "precision": "int8",
+      "role": "rejected",
+      "bytes": 1801126,
+      "sha256": "378059ff8e9f70d661fbb2760cdc77c55dda6d5691d7a0bdd63b8e9b206d1ac0"
+    }
+  },
+  "git": {
+    "commit": "8e99c79cc4decf392f20a37fb573ec49b24c272f",
+    "dirty": false
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "created": "2026-12-03T23:08:36+05:00",
+  "git": {
+    "commit": "8e99c79cc4decf392f20a37fb573ec49b24c272f",
+    "dirty": false
+  },
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "logical_cpus": 12,
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "numpy": "2.4.6",
+      "pillow": "13.0.0",
+      "onnx": "1.23.2",
+      "onnxscript": "0.7.2",
+      "onnxruntime": "1.32.0",
+      "pandas": "3.1.1"
+    },
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "cuda": "13.0",
+      "cudnn": 92400
+    }
+  },
+  "step": "evaluate",
+  "manifest_sha256": "9e571c86a54d12f7c2941fc2776b5c20eb94d2123a8fc455d39628a293266515",
+  "warmup": 30,
+  "runs": 300,
+  "limit": null,
+  "note": "latency measured on this machine's CPU"
+}
