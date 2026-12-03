@@ -69,8 +69,9 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
 
 
-def write_run_info(path: Path, **details) -> dict:
+def write_run_info(path: Path, git: dict | None = None, **details) -> dict:
+    """Writes the run information; pass ``git`` taken at the start of a long run."""
     info = {"created": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "git": git_state(), "environment": environment(), **details}
+            "git": git if git is not None else git_state(), "environment": environment(), **details}
     write_json(path, info)
     return info

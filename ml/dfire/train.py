@@ -222,10 +222,11 @@ def main(argv: list[str] | None = None) -> None:
     if manifest_hash not in cache_info:
         raise SystemExit("the cache was built from another manifest; run dfire.prepare again")
 
+    git = runinfo.git_state()  # the code the run starts with; later commits must not change it
     started = time.perf_counter()
     summary = train(config, args.cache, args.manifest, run_dir, args.limit)
     summary["seconds"] = round(time.perf_counter() - started, 1)
-    runinfo.write_run_info(run_dir / "run-info.json", step="train", config=config, seed=config["seed"],
+    runinfo.write_run_info(run_dir / "run-info.json", git=git, step="train", config=config, seed=config["seed"],
                            manifest_sha256=manifest_hash, limit=args.limit, **summary)
     print(f"best epoch {summary['best']['epoch']} (val ROC-AUC {summary['best']['val_roc_auc']:.4f}); "
           f"run: {run_dir}")
