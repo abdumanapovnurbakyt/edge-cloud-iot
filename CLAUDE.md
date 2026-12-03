@@ -27,11 +27,11 @@
 
 | Что | Решение |
 | --- | --- |
-| Данные | D-Fire (21 527 изображений 416×416, разметка fire/smoke в YOLO), официальное разбиение train/val/test |
+| Данные | D-Fire (21 527 изображений разного размера, чаще всего 1280×720; разметка fire/smoke в YOLO), официальное разбиение train/test; val — 10 % train со стратификацией, seed 42 (Р-007) |
 | Задача | Бинарная классификация на уровне кадра: метка 1, если на кадре есть fire или smoke |
 | Edge-модель | MobileNetV3-Small, вход 224×224, ONNX INT8 |
 | Cloud-модель | ConvNeXt-Tiny (кандидат), вход 224×224, ONNX FP32; окончательный выбор — по замерам этапа 2 |
-| Обучение | Python 3.11, PyTorch/torchvision, Google Colab; экспорт в ONNX |
+| Обучение | Python 3.11, PyTorch/torchvision, локально на GPU (NVIDIA RTX 4050 Laptop, 6 ГБ), см. Р-006; экспорт в ONNX |
 | Сервисы | Java 21, Spring Boot 3.x, Maven multi-module |
 | Инференс в Java | ONNX Runtime (`com.microsoft.onnxruntime:onnxruntime`) |
 | Транспорт | MQTT (Eclipse Mosquitto, клиент Eclipse Paho) камера → edge; HTTP REST edge → cloud |
