@@ -80,8 +80,10 @@ def layer_errors(prepared: Path, int8: Path, inputs: np.ndarray) -> list[dict]:
     for name, ref in reference.items():
         if name in quantized and ref.ndim > 1:
             a, b = ref.astype(np.float64), quantized[name].astype(np.float64)
-            rows.append({"op": ops[name], "tensor": name, "shape": list(a.shape[1:]),
-                         "relative_error": round(float(np.linalg.norm(a - b) / max(np.linalg.norm(a), 1e-12)), 4)})
+            norm = np.linalg.norm(a)
+            # An all-zero FP32 tensor (e.g. a ReLU that is off for every frame) has no relative error.
+            error = round(float(np.linalg.norm(a - b) / norm), 4) if norm > 1e-9 else None
+            rows.append({"op": ops[name], "tensor": name, "shape": list(a.shape[1:]), "relative_error": error})
     return rows
 
 
